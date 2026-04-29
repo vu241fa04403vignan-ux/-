@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroBus - Premium Public Transport</title>
+    <meta name="description" content="Book your public transport quickly and easily with AeroBus.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-mesh"></div>
+    
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fa-solid fa-bus"></i> AeroBus
+        </div>
+        <div class="nav-links">
+            <a href="index.html" class="active">Home</a>
+            <a href="dashboard.html" id="nav-dashboard" style="display:none;">Dashboard</a>
+            <a href="admin.html" id="nav-admin" style="display:none;">Admin</a>
+            <a href="login.html" id="nav-login" class="btn-primary-outline">Log In</a>
+            <button id="nav-logout" class="btn-primary-outline" style="display:none;" onclick="logout()">Log Out</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero-section">
+            <h1 class="hero-title">Your Journey,<br><span class="text-gradient">Elevated.</span></h1>
+            <p class="hero-subtitle">Experience the future of public transit. Seamless booking, real-time tracking, and premium comfort.</p>
+            
+            <div class="search-glass-card">
+                <form id="search-form" class="search-form">
+                    <div class="input-group">
+                        <label for="source"><i class="fa-solid fa-location-dot"></i> From</label>
+                        <select id="source" required>
+                            <option value="">Select Origin</option>
+                        </select>
+                    </div>
+                    
+                    <div class="swap-icon" onclick="swapLocations()">
+                        <i class="fa-solid fa-right-left"></i>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="destination"><i class="fa-solid fa-location-crosshairs"></i> To</label>
+                        <select id="destination" required>
+                            <option value="">Select Destination</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Search Buses</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="results-section" class="results-section" style="display:none;">
+            <div class="section-header">
+                <h2>Available Routes</h2>
+                <div id="route-meta" class="route-meta"></div>
+            </div>
+            
+            <div id="buses-container" class="buses-grid">
+                <!-- Bus cards will be generated here by JS -->
+            </div>
+        </section>
+
+        <!-- Booking Modal -->
+        <div id="booking-modal" class="modal">
+            <div class="modal-content glass-card">
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+                <h2>Book Ticket</h2>
+                <div class="booking-details" id="booking-details">
+                    <!-- Details populated by JS -->
+                </div>
+                <form id="booking-form">
+                    <input type="hidden" id="book-bus-id">
+                    <div class="input-group">
+                        <label for="passenger-name">Passenger Name</label>
+                        <input type="text" id="passenger-name" required placeholder="Enter full name">
+                    </div>
+                    <div class="input-group">
+                        <label for="seat-count">Number of Seats</label>
+                        <input type="number" id="seat-count" required min="1" max="10" value="1" onchange="updateTotal()">
+                    </div>
+                    <div class="price-summary">
+                        Total Fare: $<span id="total-price">0.00</span>
+                    </div>
+                    <button type="submit" class="btn-primary w-100">Confirm Booking</button>
+                    <p id="booking-error" class="error-text"></p>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        // Check Auth State on load
+        function checkAuth() {
+            const user = JSON.parse(localStorage.getItem('aerobus_user'));
+            if(user) {
+                document.getElementById('nav-login').style.display = 'none';
+                document.getElementById('nav-logout').style.display = 'inline-block';
+                if(user.role === 'admin') {
+                    document.getElementById('nav-admin').style.display = 'inline-block';
+                } else {
+                    document.getElementById('nav-dashboard').style.display = 'inline-block';
+                }
+            }
+        }
+        function logout() {
+            localStorage.removeItem('aerobus_user');
+            window.location.href = 'index.html';
+        }
+        checkAuth();
+    </script>
+</body>
+</html>

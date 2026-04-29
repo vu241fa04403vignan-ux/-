@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroBus - Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tabs { display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; }
+        .tab { cursor: pointer; padding: 0.5rem 1rem; color: var(--text-secondary); font-weight: 500; transition: var(--transition); border-radius: var(--radius-sm); }
+        .tab:hover { background: var(--surface-hover); }
+        .tab.active { background: rgba(99, 102, 241, 0.2); color: var(--primary-color); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+    </style>
+</head>
+<body>
+    <div class="background-mesh"></div>
+    
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="index.html" style="text-decoration:none; color:inherit; display:flex; align-items:center; gap:0.5rem;">
+                <i class="fa-solid fa-bus"></i> AeroBus Admin
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <button class="btn-primary-outline" onclick="logout()">Log Out</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard-header">
+            <h2>Command Centre</h2>
+            <p>Admin: <span id="admin-name" class="text-gradient"></span></p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('bookings')">All Bookings</div>
+            <div class="tab" onclick="switchTab('buses')">Manage Buses & Status</div>
+        </div>
+
+        <div id="bookings" class="tab-content active">
+            <div class="table-container">
+                <table id="bookings-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>Passenger</th>
+                            <th>Route</th>
+                            <th>Bus</th>
+                            <th>Seats</th>
+                            <th>Fare</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="8">Loading data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="buses" class="tab-content">
+            <div class="table-container">
+                <table id="buses-table">
+                    <thead>
+                        <tr>
+                            <th>Bus No</th>
+                            <th>Route</th>
+                            <th>Departure</th>
+                            <th>Seats (Avail/Total)</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="6">Loading data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem('aerobus_user'));
+        if(!user || user.role !== 'admin') {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('admin-name').innerText = user.username;
+            loadBookings();
+            loadBuses();
+        }
+
+        function logout() {
+            localStorage.removeItem('aerobus_user');
+            window.location.href = 'index.html';
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        async function loadBookings() {
+            try {
+                const res = await fetch('http://localhost:5000/api/admin/bookings');
+                const bookings = await res.json();
+                const tbody = document.querySelector('#bookings-table tbody');
+                tbody.innerHTML = '';
+                
+                if(bookings.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8">No bookings found.</td></tr>';
+                    return;
+                }
+
+                bookings.forEach(b => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>#${b.id}</td>
+                            <td>${b.booking_date}</td>
+                            <td>${b.passenger_name} <br> <small style="color:var(--text-secondary)">(@${b.username})</small></td>
+                            <td>${b.source} &rarr; ${b.destination}</td>
+                            <td>${b.bus_number}</td>
+                            <td>${b.seats}</td>
+                            <td>$${b.total_fare.toFixed(2)}</td>
+                            <td><span class="badge ${b.booking_status === 'Confirmed' ? 'ontime' : 'cancelled'}">${b.booking_status}</span></td>
+                        </tr>
+                    `;
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function loadBuses() {
+            try {
+                const res = await fetch('http://localhost:5000/api/admin/routes_buses');
+                const data = await res.json();
+                const tbody = document.querySelector('#buses-table tbody');
+                tbody.innerHTML = '';
+                
+                data.buses.forEach(b => {
+                    const statusClass = b.status.toLowerCase().replace(' ', '');
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${b.bus_number}</strong></td>
+                            <td>${b.source} to ${b.destination}</td>
+                            <td>${b.departure_time}</td>
+                            <td>${b.available_seats} / ${b.total_seats}</td>
+                            <td><span class="badge ${statusClass}" id="status-${b.id}">${b.status}</span></td>
+                            <td>
+                                <select onchange="updateStatus(${b.id}, this.value)" style="background:var(--surface-color); color:var(--text-primary); border:1px solid var(--border-color); padding:0.25rem; border-radius:4px;">
+                                    <option value="">Update...</option>
+                                    <option value="On Time">On Time</option>
+                                    <option value="Delayed">Delayed</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function updateStatus(busId, newStatus) {
+            if(!newStatus) return;
+            try {
+                const res = await fetch(`http://localhost:5000/api/admin/bus/${busId}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({status: newStatus})
+                });
+                const data = await res.json();
+                if(data.success) {
+                    loadBuses(); // Refresh table
+                } else {
+                    alert("Failed to update status");
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>

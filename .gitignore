@@ -1,0 +1,12 @@
+# Database files
+*.db
+*.sqlite3
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# Virtual Environment
+venv/
+env/
+.env

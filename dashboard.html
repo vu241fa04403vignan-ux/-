@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroBus - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-mesh"></div>
+    
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="index.html" style="text-decoration:none; color:inherit; display:flex; align-items:center; gap:0.5rem;">
+                <i class="fa-solid fa-bus"></i> AeroBus
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="dashboard.html" class="active">Dashboard</a>
+            <button class="btn-primary-outline" onclick="logout()">Log Out</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard-header">
+            <h2>My Tickets</h2>
+            <p>Welcome, <span id="user-name" class="text-gradient"></span></p>
+        </div>
+
+        <div id="tickets-container">
+            <p>Loading tickets...</p>
+        </div>
+    </main>
+
+    <script>
+        function logout() {
+            localStorage.removeItem('aerobus_user');
+            window.location.href = 'index.html';
+        }
+
+        const user = JSON.parse(localStorage.getItem('aerobus_user'));
+        if(!user) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('user-name').innerText = user.username;
+            loadTickets();
+        }
+
+        async function loadTickets() {
+            try {
+                const res = await fetch(`http://localhost:5000/api/bookings/${user.id}`);
+                const tickets = await res.json();
+                
+                const container = document.getElementById('tickets-container');
+                if(tickets.length === 0) {
+                    container.innerHTML = '<p>You have no recent bookings. <a href="index.html" style="color:var(--primary-color)">Book one now</a>.</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                tickets.forEach(t => {
+                    const qrData = escape(`TICKET-${t.id}-${t.bus_number}`);
+                    container.innerHTML += `
+                        <div class="ticket-card">
+                            <div class="ticket-qr">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${qrData}" alt="QR" style="width:100%; border-radius:4px;">
+                            </div>
+                            <div class="ticket-info">
+                                <h3><i class="fa-solid fa-ticket"></i> Ticket #${t.id} - <span class="text-gradient">${t.source} to ${t.destination}</span></h3>
+                                <p style="color:var(--text-secondary); margin-top:0.5rem;">Passanger: ${t.passenger_name}</p>
+                                <p><strong>Bus:</strong> ${t.bus_number}</p>
+                                <p><strong>Departure:</strong> ${t.departure_time} - <strong>Arrival:</strong> ${t.arrival_time}</p>
+                            </div>
+                            <div style="text-align:right;">
+                                <div class="badge ${t.booking_status === 'Confirmed' ? 'ontime' : 'cancelled'}">${t.booking_status}</div>
+                                <div style="margin-top:1rem; font-size:1.5rem; font-weight:700; color:var(--primary-color);">$${t.total_fare.toFixed(2)}</div>
+                                <div style="font-size:0.85rem; color:var(--text-secondary);">${t.seats} seat(s)</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+            } catch (error) {
+                document.getElementById('tickets-container').innerHTML = '<p class="error-text">Failed to load tickets.</p>';
+            }
+        }
+    </script>
+</body>
+</html>
